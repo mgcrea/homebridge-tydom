@@ -31,6 +31,31 @@ type DiscordPayload = {
   allowed_mentions?: boolean; //	allowed mention object	allowed mentions for the message	false
 };
 
+/** Discord refuses a longer `content` outright, with a 400. */
+const DISCORD_CONTENT_LIMIT = 2000;
+
+/**
+ * Shorten `text` to fit Discord's limit, marking the cut with an ellipsis.
+ *
+ * Walks code points rather than slicing, so an emoji is never cut in half into
+ * a lone surrogate, and stops on the UTF-16 length, which is never smaller than
+ * the code point count — the result fits whichever of the two Discord counts.
+ */
+const fitDiscordContent = (text: string): string => {
+  if (text.length <= DISCORD_CONTENT_LIMIT) {
+    return text;
+  }
+  const ellipsis = "…";
+  let kept = "";
+  for (const char of text) {
+    if (kept.length + char.length > DISCORD_CONTENT_LIMIT - ellipsis.length) {
+      break;
+    }
+    kept += char;
+  }
+  return `${kept}${ellipsis}`;
+};
+
 export const asDiscordPayload = ({ level, message }: WebhookPayload): DiscordPayload => {
   let prefix = "";
   switch (level) {
@@ -42,7 +67,7 @@ export const asDiscordPayload = ({ level, message }: WebhookPayload): DiscordPay
       break;
   }
   return {
-    content: `${prefix}${message}`,
+    content: fitDiscordContent(`${prefix}${message}`),
   };
 };
 

@@ -19,6 +19,25 @@ describe("asDiscordPayload", () => {
   it("falls back to a neutral prefix", () => {
     expect(asDiscordPayload({ level: "info", message: "Porte" }).content).toBe(":question: Porte");
   });
+
+  it("stays within Discord's 2000-character limit", () => {
+    // Discord rejects a longer `content` with a 400, so an alarm event carrying
+    // a long parameter dump was never delivered at all.
+    const { content } = asDiscordPayload({ level: "warn", message: "é".repeat(2500) });
+    expect(Array.from(content).length).toBeLessThanOrEqual(2000);
+    expect(content.startsWith(":warning: éé")).toBe(true);
+  });
+
+  it("does not split a character in two when it shortens", () => {
+    const { content } = asDiscordPayload({ level: "warn", message: "🚨".repeat(2500) });
+    expect(Array.from(content).length).toBeLessThanOrEqual(2000);
+    expect(content).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+  });
+
+  it("leaves a message that fits untouched", () => {
+    const message = "x".repeat(2000 - ":warning: ".length);
+    expect(asDiscordPayload({ level: "warn", message }).content).toBe(`:warning: ${message}`);
+  });
 });
 
 describe("triggerWebhook", () => {
