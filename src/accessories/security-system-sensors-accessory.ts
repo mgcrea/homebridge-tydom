@@ -80,19 +80,27 @@ export class SecuritySystemSensorsAccessory extends BaseAccessory {
       return;
     }
     // Services may not exist yet: setup needs two round trips.
-    void this.ready.then(async () => {
-      for (const { name, value } of updates) {
-        if (name !== "systOpenIssue") {
-          continue;
+    void this.ready
+      .then(async () => {
+        for (const { name, value } of updates) {
+          if (name !== "systOpenIssue") {
+            continue;
+          }
+          // The panel reports only that *something* is open, not which detector,
+          // so a re-read is the only way to find out. When it clears, every
+          // sensor closes and no round trip is needed.
+          const issues = value ? await this.#readOpenIssues() : new Set<number>();
+          this.#applyOpenIssues(issues);
         }
-        // The panel reports only that *something* is open, not which detector,
-        // so a re-read is the only way to find out. When it clears, every
-        // sensor closes and no round trip is needed.
-        const issues = value ? await this.#readOpenIssues() : new Set<number>();
-        this.#applyOpenIssues(issues);
-      }
-      return undefined;
-    });
+        return undefined;
+      })
+      .catch((err: unknown) => {
+        // Nothing awaits this chain, so a rejection left here would be
+        // unhandled — which Node escalates to an uncaught exception, and
+        // Homebridge to a shutdown of the whole bridge. The sensors keep their
+        // last state; the next push or read tries again.
+        this.platform.log.warn(`Failed to read the open issues of ${this.name}: ${String(err)}`);
+      });
   }
 
   override dispose(): void {

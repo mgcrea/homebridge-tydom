@@ -104,6 +104,16 @@ export class FakeCharacteristic {
     return this;
   }
 
+  /**
+   * Plugin-side write, as the alarm sensors use to seed their initial state.
+   * HAP would also run an `onSet` handler here; nothing that calls this
+   * registers one, so the double does not model it.
+   */
+  setValue(value: unknown): this {
+    this.value = value;
+    return this;
+  }
+
   get readable(): boolean {
     return Boolean(this.#get);
   }
