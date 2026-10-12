@@ -115,6 +115,10 @@ export class GarageDoorAccessory extends BaseAccessory {
       if (name !== "level") {
         continue;
       }
+      if (value === null || value === undefined) {
+        debug(`Encountered a ${styleString("level")} update with a null value!`);
+        continue;
+      }
       const level = asNumber(value);
       if (level > 0 && level < 100) {
         debug(`Encountered a ${styleString("level")} update with value different from 0 or 100 !`);

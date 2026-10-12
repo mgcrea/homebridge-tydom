@@ -92,6 +92,28 @@ describe("GarageDoorAccessory", () => {
     });
   });
 
+  describe("pushes", () => {
+    it("ignores a null level rather than reading it as closed", async () => {
+      // The gateway sends `null` for a level it cannot currently report; the
+      // lightbulb and the window covering both skip one. Here it went through
+      // parseInt, came out NaN, and NaN is not 100 — so an open door read CLOSED.
+      const harness = createAccessoryHarness({
+        data: [{ name: "level", value: 100 }],
+        metadata: [meta("levelCmd", ["ON", "OFF", "STOP"])],
+      });
+      const handler = new GarageDoorAccessory(harness.deps);
+      const service = harness.serviceOf(harness.hap.Service.GarageDoorOpener);
+      const { CurrentDoorState, TargetDoorState } = harness.hap.Characteristic;
+
+      await handler.update([{ name: "level", value: 100 }], "data");
+      expect(service.getCharacteristic(CurrentDoorState).value).toBe(CurrentDoorState.OPEN);
+
+      await handler.update([{ name: "level", value: null }], "data");
+      expect(service.getCharacteristic(CurrentDoorState).value).toBe(CurrentDoorState.OPEN);
+      expect(service.getCharacteristic(TargetDoorState).value).toBe(TargetDoorState.OPEN);
+    });
+  });
+
   /**
    * The auto-close is the plugin's own decision, not the user's, so HomeKit has
    * to be told the target moved. It only ever heard the OPEN the user wrote,
