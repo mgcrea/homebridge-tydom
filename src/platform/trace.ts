@@ -24,8 +24,16 @@ type IdentifiableAccessoryObject = PlatformAccessory | Service;
 type NamedCharacteristic = { name: string };
 
 export const debug = createDebug("homebridge-tydom");
+/**
+ * Adds the plugin's namespace to whatever `DEBUG` already enables.
+ *
+ * `enable` replaces the active namespaces rather than extending them, and
+ * tydom-client logs through this same debug instance — so enabling ours alone
+ * silenced a `DEBUG=tydom-client` trace the moment `"debug": true` was set.
+ * `disable` hands back the namespaces it switched off.
+ */
 export const enableDebug = () => {
-  createDebug.enable("homebridge-tydom");
+  createDebug.enable([createDebug.disable(), "homebridge-tydom"].filter(Boolean).join(","));
 };
 
 /**
