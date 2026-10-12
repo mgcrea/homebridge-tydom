@@ -121,6 +121,20 @@ describe("requestAccessToken", () => {
       /non-JSON response .*status=504/,
     );
   });
+
+  it.each([429, 503])(
+    "treats HTTP %i from the token endpoint as transient, not as rejected credentials",
+    async (status) => {
+      // An auth error stops the platform for good; an outage must stay retryable.
+      const fetch = fakeFetch([
+        discoveryRoute,
+        { match: "/token", respond: () => new Response("", { status }) },
+      ]);
+      const promise = requestAccessToken({ email: "a@b.test", password: "pw", fetch });
+      await expect(promise).rejects.toThrow(new RegExp(`status=${status}`));
+      await expect(promise).rejects.not.toBeInstanceOf(DeltaDoreAuthError);
+    },
+  );
 });
 
 describe("fetchGatewayPassword", () => {
@@ -181,6 +195,15 @@ describe("fetchGatewayPassword", () => {
     await expect(
       fetchGatewayPassword({ accessToken: "tok", mac: MAC, fetch }),
     ).rejects.toBeInstanceOf(DeltaDoreAuthError);
+  });
+
+  it("treats a server error as transient rather than as a missing gateway", async () => {
+    // The loose site schema accepts an error body as an empty site list, which
+    // read as "no gateway with this MAC" and stopped the platform for good.
+    const fetch = fakeFetch([sitesRoute({ message: "Internal server error" }, 500)]);
+    const promise = fetchGatewayPassword({ accessToken: "tok", mac: MAC, fetch });
+    await expect(promise).rejects.toThrow(/status=500/);
+    await expect(promise).rejects.not.toBeInstanceOf(DeltaDoreAuthError);
   });
 
   it("sends the bearer token", async () => {

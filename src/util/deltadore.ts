@@ -125,6 +125,12 @@ const requestJson = async (
       `Delta Dore returned a non-JSON response while ${what} (status=${response.status}): ${text.slice(0, 120)}`,
     );
   }
+  // An outage or a rate limit, not an answer: left to the callers, an error body
+  // fails their schemas the same way wrong credentials do, and an auth error
+  // stops the platform for good. A plain Error keeps the connect retry going.
+  if (response.status >= 500 || response.status === 429) {
+    throw new Error(`Delta Dore is unavailable while ${what} (status=${response.status}).`);
+  }
   return { status: response.status, body };
 };
 
