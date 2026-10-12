@@ -305,6 +305,10 @@ export class ThermostatAccessory extends BaseAccessory {
           break;
         }
         case "temperature": {
+          if (value === null || value === undefined) {
+            debug(`Encountered a ${styleString("temperature")} update with a null value!`);
+            break;
+          }
           debugSetUpdate(CurrentTemperature, this.#service, value);
           this.#service.updateCharacteristic(CurrentTemperature, value as number);
           break;

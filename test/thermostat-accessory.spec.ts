@@ -165,6 +165,15 @@ describe("ThermostatAccessory", () => {
       handler.update([{ name: "setpoint", value: null }], "data");
       expect(service.currentValue(hap.Characteristic.TargetTemperature)).toBeUndefined();
     });
+
+    it("ignores a null temperature rather than handing HAP one", () => {
+      // The read path already treats a null temperature as absent; the push
+      // path wrote it straight onto the characteristic.
+      const { handler, service, hap } = mount(heating());
+      handler.update([{ name: "temperature", value: 18 }], "data");
+      handler.update([{ name: "temperature", value: null }], "data");
+      expect(service.currentValue(hap.Characteristic.CurrentTemperature)).toBe(18);
+    });
   });
 
   describe("thermic level switches", () => {
