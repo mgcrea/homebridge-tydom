@@ -117,6 +117,29 @@ describe("TydomController", () => {
       controller.dispose();
     });
 
+    it("resyncs after a scan that ran on a socket connect() never finished", async () => {
+      // The platform's retry ladder scans straight away when tydom-client has
+      // reconnected on its own while the ladder waited out its backoff, or when
+      // the socket came up but the /ping that would have followed failed. Either
+      // way `connect` never completed, and the first reconnection after that
+      // scan must still restore the refresh interval the disconnect cleared.
+      const { controller, calls } = createController();
+      (controller.client as unknown as Record<string, unknown>)["get"] = async (uri: string) => {
+        calls.push(`get ${uri}`);
+        return uri.startsWith("/devices/") ? [] : {};
+      };
+      emitClient(controller, "connect");
+      await controller.scan();
+      emitClient(controller, "disconnect");
+      calls.length = 0;
+
+      emitClient(controller, "connect");
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(calls).toContain("get /ping");
+      expect(calls).toContain("post /refresh/all");
+      controller.dispose();
+    });
+
     it("re-arms the refresh interval an unref'd timer would not hold open", async () => {
       const { controller, calls } = createController();
       await reachFirstConnectionFor(controller);

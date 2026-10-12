@@ -281,6 +281,11 @@ export default class TydomController extends EventEmitter {
     // Final outro handshake
     await this.refresh();
     this.scheduleRefresh();
+    // `connect` sets this too, but the platform also scans on a socket that
+    // `connect` never finished: one tydom-client brought up on its own, or one
+    // whose opening /ping failed. Without it here, no later reconnection would
+    // resync, and the refresh interval the disconnect clears would stay gone.
+    this.hasConnectedOnce = true;
     return { config, groups, meta, cmeta };
   }
   async scan(): Promise<void> {
