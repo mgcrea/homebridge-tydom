@@ -152,7 +152,7 @@ They take precedence over the corresponding config fields.
 | `password` | `string` | — | Your Delta Dore account password if `email` is set, otherwise the gateway's own password. Required, unless supplied via the environment. |
 | `pin` | `string` | — | TYXAL+ alarm PIN. Without it the alarm reports its state but cannot be armed or disarmed. |
 | `locale` | `"fr" \| "en"` | `"fr"` | Language of the labels Delta Dore supplies for zones, detectors and thermostat modes. |
-| `refreshInterval` | `number` | `14400` | Seconds between full state refreshes. The gateway pushes changes as they happen, so this is only a safety net; clamped to a minimum of 60. |
+| `refreshInterval` | `number` | `14400` | Seconds between full state refreshes. The gateway pushes changes as they happen, so this is only a safety net; clamped between 60 and 2147483 (about 24.8 days). |
 | `staleAfter` | `number` | `300` | Seconds a device reading is served from memory before HomeKit's next query triggers a background re-read. `0` reads through on every query, as releases before 0.30 did. See [Reading state](#reading-state). |
 | `includedDevices` | `string[]` | `[]` | If non-empty, ignore every device not listed. |
 | `excludedDevices` | `string[]` | `[]` | Devices to leave out, applied after the include list. |

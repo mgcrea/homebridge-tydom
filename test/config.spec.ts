@@ -155,6 +155,15 @@ describe("parseConfig", () => {
         DEFAULT_REFRESH_INTERVAL_MS,
       );
     });
+
+    it("caps values a timer cannot hold", () => {
+      // Node replaces any delay past 2^31-1 ms (~24.8 days) with 1 ms, so a
+      // huge value meant to all but switch the refresh off would instead post
+      // /refresh/all every millisecond.
+      expect(
+        parseConfig({ ...base, refreshInterval: 3_000_000 } as never, {}).refreshIntervalMs,
+      ).toBe(2 ** 31 - 1);
+    });
   });
 
   describe("staleAfter", () => {

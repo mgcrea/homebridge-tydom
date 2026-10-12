@@ -53,7 +53,8 @@
         "type": "integer",
         "default": 14400,
         "minimum": 60,
-        "description": "How often to ask the gateway to re-push the state of everything. The gateway pushes changes as they happen, so this is only a safety net against a missed message; the default is four hours. Values below 60 seconds are clamped."
+        "maximum": 2147483,
+        "description": "How often to ask the gateway to re-push the state of everything. The gateway pushes changes as they happen, so this is only a safety net against a missed message; the default is four hours. Values are clamped between 60 seconds and about 24.8 days."
       },
       "staleAfter": {
         "title": "Reading lifetime (seconds)",
