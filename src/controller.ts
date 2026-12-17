@@ -232,7 +232,11 @@ export default class TydomController extends EventEmitter {
       // await asyncWait(250);
       // await this.client.put('/configs/gateway/api_mode');
     } catch (err) {
-      this.log.error(`Failed to connect to Tydom hostname=${hostname} with username="${username}"`);
+      // The reason is the whole diagnosis: "fetch failed: other side closed"
+      // is Delta Dore hanging up, an auth error is the account.
+      this.log.error(
+        `Failed to connect to Tydom hostname=${hostname} with username="${username}": ${describeError(err)}`,
+      );
       throw err;
     }
   }
@@ -491,3 +495,14 @@ export default class TydomController extends EventEmitter {
     }
   }
 }
+
+/** An error's message, followed by its `cause` chain (where `fetch` keeps the real reason). */
+const describeError = (err: unknown): string => {
+  const parts: string[] = [];
+  let current: unknown = err;
+  while (current !== undefined && current !== null && parts.length < 4) {
+    parts.push(current instanceof Error ? current.message : String(current));
+    current = current instanceof Error ? current.cause : undefined;
+  }
+  return parts.join(": ");
+};
