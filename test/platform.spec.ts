@@ -336,8 +336,8 @@ describe("TydomPlatform", () => {
       throw new DeltaDoreAuthError("Delta Dore rejected the account password.");
     };
     await platform.didFinishLaunching();
-    // One attempt, not eleven. The retry ladder would otherwise re-submit the
-    // same wrong password to Azure AD B2C over ~25 minutes, which earns a
+    // One attempt only. The retry ladder would otherwise re-submit the
+    // same wrong password to Azure AD B2C every few minutes, which earns a
     // lockout and never a connection.
     expect(attempts).toBe(1);
     expect(log.messages).toContain("Delta Dore rejected the account password.");
@@ -362,6 +362,26 @@ describe("TydomPlatform", () => {
     await launching;
     vi.useRealTimers();
     expect(attempts).toBe(2);
+  });
+
+  it("outlasts a mediation outage longer than the old 25-minute ladder", async () => {
+    const { platform, log } = createPlatform();
+    let attempts = 0;
+    platform.controller!.connect = async () => {
+      attempts += 1;
+      if (attempts <= 20) {
+        throw new Error("fetch failed", { cause: new Error("other side closed") });
+      }
+    };
+    vi.useFakeTimers();
+    const launching = platform.didFinishLaunching();
+    // 20 failures: 5s, 10s, ... capped at 5 minutes, well over an hour in all.
+    await vi.advanceTimersByTimeAsync(2 * 60 * 60 * 1000);
+    await launching;
+    vi.useRealTimers();
+    expect(attempts).toBe(21);
+    expect(log.messages.join("\n")).toContain("retrying in 300s");
+    expect(log.messages).toContain("Connected after 21 attempts.");
   });
 
   it("replaces an accessory whose category changed", async () => {

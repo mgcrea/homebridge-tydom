@@ -184,9 +184,13 @@ export default class TydomPlatform implements DynamicPlatformPlugin {
     this.cleanupAccessoriesIds = new Set(this.accessories.keys());
     this.discoveredDevices = 0;
 
-    const maxRetries = 10;
+    // No attempt limit: the only failures left once credentials are ruled out
+    // are the gateway or Delta Dore's mediation being unreachable, and both come
+    // back. A ladder that gave up after ~25 minutes left the plugin dead until
+    // the next restart after any longer mediation outage, and `tydom-client`
+    // cannot take over because it only reconnects a socket that once opened.
     const maxDelay = 5 * 60 * 1000; // 5 minutes
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    for (let attempt = 0; ; attempt++) {
       if (this.shuttingDown) {
         return;
       }
@@ -199,6 +203,9 @@ export default class TydomPlatform implements DynamicPlatformPlugin {
       }
       try {
         await this.controller.connect();
+        if (attempt > 0) {
+          this.log.info(`Connected after ${attempt + 1} attempts.`);
+        }
         break;
       } catch (err) {
         if (err instanceof DeltaDoreAuthError) {
@@ -208,13 +215,7 @@ export default class TydomPlatform implements DynamicPlatformPlugin {
           this.log.error(err.message);
           return;
         }
-        if (attempt === maxRetries) {
-          this.log.error(
-            `Failed to connect after ${maxRetries} retries, giving up: ${stringifyError(err as Error)}`,
-          );
-          return;
-        }
-        const delay = Math.min(5000 * Math.pow(2, attempt), maxDelay);
+        const delay = Math.min(5000 * Math.pow(2, Math.min(attempt, 16)), maxDelay);
         this.log.warn(
           `Connection attempt ${attempt + 1} failed, retrying in ${Math.round(delay / 1000)}s...`,
         );
