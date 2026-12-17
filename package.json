@@ -65,7 +65,7 @@
   "dependencies": {
     "debug": "^4.4.3",
     "kolorist": "^1.8.0",
-    "tydom-client": "^0.16.0",
+    "tydom-client": "^0.16.3",
     "zod": "^4.5.4"
   },
   "devDependencies": {

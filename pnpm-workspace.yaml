@@ -7,3 +7,6 @@ allowBuilds:
   # Reaches us as vitest -> vite -> esbuild. The postinstall puts the platform
   # binary in place; without it the test runner will not start.
   esbuild: true
+# Our own release, taken the day it was cut for the 2026-12-17 mediation outage.
+minimumReleaseAgeExclude:
+  - tydom-client@0.16.3
