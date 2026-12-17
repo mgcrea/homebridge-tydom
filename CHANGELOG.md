@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.34.2](https://github.com/mgcrea/homebridge-tydom/compare/v0.34.1...v0.34.2) (2026-12-17)
+
+No accessory is re-registered by this release: rooms, names and automations are preserved. Most of it is about riding out a Delta Dore outage: on 17 December `mediation.tydom.com` hung up on every request for hours, and remote installs stayed dead well after it came back.
+
+### Bug Fixes
+
+- **platform:** the first connection is retried for as long as it takes, every 5 minutes, instead of giving up after ten tries (about 25 minutes) and staying down until Homebridge restarts. Rejected credentials still stop it at once.
+- **deps:** `tydom-client` 0.16.3 caps its reconnection delay at 5 minutes. A socket that flapped a dozen times during an outage used to wait hours before its next attempt. It also stops running two reconnection loops after a failed handshake, and times out a handshake the server never answers. Its 0.16.2 already gets the login challenge with a WebSocket upgrade, which local gateways on the SDK 03.27.x firmware require ([#201](https://github.com/mgcrea/homebridge-tydom/issues/201)).
+- **controller:** a connection failure says why it failed (`fetch failed: other side closed` is Delta Dore hanging up; a login error is the account), where it used to log only the hostname and username.
+- **controller:** a reconnection always re-syncs and re-arms the refresh interval, including after a startup where `tydom-client` brought the socket up on its own. Before, the plugin could stop refreshing for good after the first socket drop.
+- **deltadore:** a 5xx or 429 from Delta Dore's account service is retried, instead of being reported as a wrong password or an unknown gateway and stopping the plugin.
+- **platform:** a scan that reports no devices no longer unregisters every accessory (and with them their rooms, names, scenes and automations). A scan that fails after connecting is reported against the gateway rather than as a bare launch failure.
+- **security-system:** a failed re-read of the open issues is logged instead of crashing the bridge with an unhandled rejection.
+- **garage-door:** a `null` level push is skipped rather than read as closed.
+- **thermostat:** a `null` temperature push is skipped, as the setpoint already was, rather than overwriting the last reading.
+- **webhook:** Discord messages are shortened to its 2000-character limit instead of being rejected whole.
+- **config:** `refreshInterval` is capped at what a timer can hold. A larger value made Node fire the refresh every millisecond.
+- **platform:** `"debug": true` adds the plugin's namespace to `DEBUG` instead of replacing it, so a `DEBUG=tydom-client` trace still shows.
+
 ## [0.34.1](https://github.com/mgcrea/homebridge-tydom/compare/v0.34.0...v0.34.1) (2026-10-12)
 
 No accessory is re-registered by this release: rooms, names and automations are preserved. Both features 0.34.0 announced were inert in it, and this is the release in which they actually work.
